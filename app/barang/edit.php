@@ -7,14 +7,38 @@
 session_start();
 date_default_timezone_set('Asia/Jakarta');
 
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+// ✅ AUTO-DETECT: Coba beberapa kemungkinan path koneksi
+$koneksi_paths = [
+    __DIR__ . '/../../config/koneksi.php',    // gudang/config/koneksi.php
+    __DIR__ . '/../../config/config.php',     // gudang/config/config.php
+    __DIR__ . '/../config/koneksi.php',       // gudang/app/config/koneksi.php
+    __DIR__ . '/../config/config.php',        // gudang/app/config/config.php
+];
+
+$loaded = false;
+foreach ($koneksi_paths as $path) {
+    if (file_exists($path)) {
+        require_once $path;
+        $loaded = true;
+        break;
+    }
+}
+
+if (!$loaded) {
+    die("❌ ERROR: File koneksi tidak ditemukan!<br>
+         Dicoba path:<br>" . 
+         implode("<br>", array_map(function($p){return "<code>".htmlspecialchars($p)."</code>";}, $koneksi_paths))
+    );
+}
+
 // Cek login
-require_once __DIR__ . '/../config/koneksi.php';
 if (!isset($_SESSION['user_id'])) {
     header('Location: ' . BASE_URL . '/app/auth/login.php');
     exit;
 }
-
-require_once __DIR__ . '/../config/koneksi.php';
 
 $id = (int) ($_GET['id'] ?? 0);
 
@@ -25,19 +49,9 @@ if ($id <= 0) {
     exit;
 }
 
-// Ambil data barang dengan join kategori
-$stmt = $pdo->prepare("
-    SELECT b.*, k.nama_kategori
-    FROM barang b
-    LEFT JOIN kategori k ON b.id_kategori = k.id
-    WHERE b.id = ?
-");
+$stmt = $pdo->prepare("SELECT * FROM barang WHERE id = ?");
 $stmt->execute([$id]);
 $barang = $stmt->fetch();
-
-// Ambil daftar kategori untuk dropdown
-$stmtKategori = $pdo->query("SELECT id, nama_kategori FROM kategori ORDER BY nama_kategori ASC");
-$kategoriList = $stmtKategori->fetchAll();
 
 if (!$barang) {
     $_SESSION['flash_message'] = 'Barang tidak ditemukan!';
@@ -46,24 +60,36 @@ if (!$barang) {
     exit;
 }
 
+// ✅ Ambil data kategori untuk dropdown
+$kategori_list = [];
+try {
+    $stmt_kategori = $pdo->query("SELECT id, nama_kategori FROM kategori ORDER BY nama_kategori ASC");
+    $kategori_list = $stmt_kategori->fetchAll();
+} catch (PDOException $e) {
+    $error = 'Error kategori: ' . $e->getMessage();
+}
+
 $error = '';
 
 // Proses form SEBELUM output HTML
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nama_barang = trim($_POST['nama_barang'] ?? '');
+    $id_kategori = isset($_POST['id_kategori']) ? (int) $_POST['id_kategori'] : 0;
     $stok = (int) ($_POST['stok'] ?? 0);
     $harga = (float) ($_POST['harga'] ?? 0);
     
     if (empty($nama_barang)) {
         $error = 'Nama barang tidak boleh kosong!';
+    } elseif (empty($id_kategori)) {
+        $error = 'Kategori harus dipilih!';
     } elseif ($stok < 0) {
         $error = 'Stok tidak boleh negatif!';
     } elseif ($harga < 0) {
         $error = 'Harga tidak boleh negatif!';
     } else {
-        $stmt = $pdo->prepare("UPDATE barang SET nama_barang = ?, stok = ?, harga = ? WHERE id = ?");
+        $stmt = $pdo->prepare("UPDATE barang SET nama_barang = ?, id_kategori = ?, stok = ?, harga = ? WHERE id = ?");
         
-        if ($stmt->execute([$nama_barang, $stok, $harga, $id])) {
+        if ($stmt->execute([$nama_barang, $id_kategori, $stok, $harga, $id])) {
             $_SESSION['flash_message'] = 'Barang berhasil diupdate!';
             $_SESSION['flash_type'] = 'success';
             header('Location: index.php');
@@ -74,7 +100,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Setelah proses selesai, baru include header
 $page_title = 'Edit Barang';
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -99,27 +124,20 @@ require_once __DIR__ . '/../includes/header.php';
                                value="<?= htmlspecialchars($barang['nama_barang']) ?>"
                                required autofocus>
                     </div>
-
+                    
+                    <!-- DROPDOWN KATEGORI -->
                     <div class="mb-3">
-    <label class="form-label">Kategori <span class="text-danger">*</span></label>
-    <select name="id_kategori" class="form-control" required>
-        <option value="">-- Pilih Kategori --</option>
-        <?php foreach ($kategoriList as $k): ?>
-            <option value="<?= $k['id'] ?>"
-                <?= ($barang['id_kategori'] == $k['id']) ? 'selected' : '' ?>>
-                <?= htmlspecialchars($k['nama_kategori']) ?>
-            </option>
-        <?php endforeach; ?>
-    </select>
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Satuan <span class="text-danger">*</span></label>
-    <input type="text" name="satuan" class="form-control"
-           value="<?= htmlspecialchars($barang['satuan'] ?? '') ?>"
-           placeholder="Contoh: pcs, unit, box" required>
-</div>
-
+                        <label class="form-label">Kategori <span class="text-danger">*</span></label>
+                        <select name="id_kategori" class="form-select" required>
+                            <option value="">-- Pilih Kategori --</option>
+                            <?php foreach ($kategori_list as $kat): ?>
+                                <option value="<?= $kat['id'] ?>"
+                                    <?= ($barang['id_kategori'] == $kat['id']) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($kat['nama_kategori']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
                     
                     <div class="mb-3">
                         <label class="form-label">Stok</label>
@@ -135,12 +153,7 @@ require_once __DIR__ . '/../includes/header.php';
                     </div>
                     
                     <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="18" height="18">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                            </svg>
-                            Update
-                        </button>
+                        <button type="submit" class="btn btn-primary">Update</button>
                         <a href="index.php" class="btn btn-outline-primary">Kembali</a>
                     </div>
                 </form>
