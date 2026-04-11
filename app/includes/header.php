@@ -20,7 +20,14 @@ if ($current_file !== 'login.php' && !isset($_SESSION['user_id'])) {
 }
 
 // Base URL untuk link
-$base_url = '/gudang';
+$request_uri = $_SERVER['REQUEST_URI'];
+$base_url = (strpos($request_uri, '/gudang') === 0) ? '/gudang' : '';
+
+// Hitung path relatif ke assets dari halaman saat ini
+$uri = $_SERVER['REQUEST_URI'];
+$path_from_app = strstr($uri, '/app/');
+$depth = substr_count($path_from_app, '/') - 1;
+$assets_path = str_repeat('../', $depth - 1) . 'assets/';
 
 // Mengetahui halaman aktif (untuk highlight menu)
 $current_page = basename($_SERVER['PHP_SELF'], '.php');
@@ -34,9 +41,9 @@ $current_dir = basename(dirname($_SERVER['PHP_SELF']));
     <title><?= $page_title ?? 'Inventaris' ?> | UKK</title>
 
     <!-- CSS Libraries -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="<?= $assets_path ?>bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet">
-    <link href="<?= $base_url ?>/app/assets/css/style.css?v=<?= time() ?>" rel="stylesheet">
+    <link href="<?= $assets_path ?>css/style.css?v=<?= time() ?>" rel="stylesheet">
 </head>
 <body>
      <div class="app-container">

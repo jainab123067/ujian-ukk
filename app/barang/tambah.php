@@ -101,12 +101,7 @@ require_once __DIR__ . '/../includes/header.php';
                         </select>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Satuan</label>
-                        <input type="text" name="satuan" class="form-control"
-                               value="<?= htmlspecialchars($_POST['satuan'] ?? '') ?>"
-                               placeholder="Contoh: pcs, unit, box">
-                    </div>
+                   
 
                     <div class="mb-3">
                         <label class="form-label">Stok Awal</label>
@@ -114,11 +109,7 @@ require_once __DIR__ . '/../includes/header.php';
                                value="<?= htmlspecialchars($_POST['stok'] ?? 0) ?>" min="0">
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Stok Minimal</label>
-                        <input type="number" name="stok_minimal" class="form-control"
-                               value="<?= htmlspecialchars($_POST['stok_minimal'] ?? 0) ?>" min="0">
-                    </div>
+                   
 
                     <div class="mb-4">
                         <label class="form-label">Harga (Rp)</label>

@@ -10,7 +10,8 @@ date_default_timezone_set('Asia/Jakarta');
 // Cek login
 require_once __DIR__ . '/../config/koneksi.php';
 if (!isset($_SESSION['user_id'])) {
-    header('Location: ' . BASE_URL . '/app/auth/login.php');
+    $base_url = (strpos($_SERVER['REQUEST_URI'], '/gudang') === 0) ? '/gudang' : '';
+    header('Location: ' . $base_url . '/app/auth/login.php');
     exit;
 }
 

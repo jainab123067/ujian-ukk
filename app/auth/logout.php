@@ -22,5 +22,6 @@ if (ini_get("session.use_cookies")) {
 session_destroy();
 
 // Redirect ke login
-header('Location: login.php');
+$base_url = (strpos($_SERVER['REQUEST_URI'], '/gudang') === 0) ? '/gudang' : '';
+header('Location: ' . $base_url . '/app/auth/login.php');
 exit;

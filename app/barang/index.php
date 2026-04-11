@@ -99,7 +99,7 @@ foreach ($data_barang as $b) {
                         <th width="5%">No</th>
                         <th>Nama Barang</th>
                         <th>Kategori</th>
-                        <th>Satuan</th>
+                     
                         <th width="12%">Stok</th>
                         <th width="18%">Harga</th>
                         <!-- <th width="18%">Status</th> -->
@@ -121,11 +121,7 @@ foreach ($data_barang as $b) {
         <?= htmlspecialchars($barang['nama_kategori'] ?? '-') ?>
     </td>
 
-    <!-- SATUAN -->
-    <td>
-        <?= htmlspecialchars($barang['satuan']) ?>
-    </td>
-
+   
     <!-- STOK -->
     <td>
         <?php
